@@ -65,7 +65,8 @@ void whisper_params_pretty_print(whisper_full_params &params)
 	obs_log(LOG_INFO, "debug_mode: %s", params.debug_mode ? "true" : "false");
 	obs_log(LOG_INFO, "audio_ctx: %d", params.audio_ctx);
 	obs_log(LOG_INFO, "tdrz_enable: %s", params.tdrz_enable ? "true" : "false");
-	obs_log(LOG_INFO, "suppress_regex: %s", params.suppress_regex);
+	obs_log(LOG_INFO, "suppress_regex: %s",
+		params.suppress_regex != nullptr ? params.suppress_regex : "(disabled)");
 	obs_log(LOG_INFO, "initial_prompt: %s", params.initial_prompt);
 	obs_log(LOG_INFO, "language: %s", params.language);
 	obs_log(LOG_INFO, "detect_language: %s", params.detect_language ? "true" : "false");
@@ -156,7 +157,8 @@ void apply_whisper_params_from_settings(whisper_full_params &params, obs_data_t 
 	params.debug_mode = obs_data_get_bool(settings, "debug_mode");
 	params.audio_ctx = (int)obs_data_get_int(settings, "audio_ctx");
 	params.tdrz_enable = obs_data_get_bool(settings, "tdrz_enable");
-	params.suppress_regex = obs_data_get_string(settings, "suppress_regex");
+	const char *suppress_regex = obs_data_get_string(settings, "suppress_regex");
+	params.suppress_regex = *suppress_regex != '\0' ? suppress_regex : nullptr;
 	params.initial_prompt = obs_data_get_string(settings, "initial_prompt");
 	// params.language = obs_data_get_string(settings, "language");
 	params.detect_language = obs_data_get_bool(settings, "detect_language");
