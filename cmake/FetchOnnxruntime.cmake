@@ -29,8 +29,13 @@ if(USE_PREDEFINED_ONNXRUNTIME)
     set(Onnxruntime_URL "${Onnxruntime_BASEURL}/onnxruntime-osx-universal2-${Onnxruntime_VERSION}.tgz")
     set(Onnxruntime_HASH SHA256=da4349e01a7e997f5034563183c7183d069caadc1d95f499b560961787813efd)
   elseif(MSVC)
-    set(Onnxruntime_URL "${Onnxruntime_BASEURL}/onnxruntime-win-x64-${Onnxruntime_VERSION}.zip")
-    set(OOnnxruntime_HASH SHA256=78d447051e48bd2e1e778bba378bec4ece11191c9e538cf7b2c4a4565e8f5581)
+    # Use Microsoft's NuGet package for the native Windows SDK.
+    set(Onnxruntime_PACKAGE "microsoft.ml.onnxruntime.${Onnxruntime_VERSION}")
+    set(Onnxruntime_URL
+        "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${Onnxruntime_VERSION}/${Onnxruntime_PACKAGE}.nupkg"
+    )
+    set(Onnxruntime_HASH SHA256=9c32108e9a1c78b090a95c2a219f244dd5f067d4caf68fb0f967103f3f20839c)
+    set(Onnxruntime_DOWNLOAD_OPTIONS DOWNLOAD_NAME "${Onnxruntime_PACKAGE}.zip")
   else()
     if(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
       set(Onnxruntime_URL "${Onnxruntime_BASEURL}/onnxruntime-linux-aarch64-${Onnxruntime_VERSION}.tgz")
@@ -48,7 +53,8 @@ endif()
 FetchContent_Declare(
   onnxruntime
   URL ${Onnxruntime_URL}
-  URL_HASH ${Onnxruntime_HASH})
+  URL_HASH ${Onnxruntime_HASH}
+  ${Onnxruntime_DOWNLOAD_OPTIONS})
 FetchContent_MakeAvailable(onnxruntime)
 
 if(APPLE)
@@ -60,15 +66,23 @@ if(APPLE)
       ${CMAKE_INSTALL_NAME_TOOL} -change "@rpath/libonnxruntime.${Onnxruntime_VERSION}.dylib"
       "@loader_path/../Frameworks/libonnxruntime.${Onnxruntime_VERSION}.dylib" $<TARGET_FILE:${CMAKE_PROJECT_NAME}>)
 elseif(MSVC)
+  if(USE_PREDEFINED_ONNXRUNTIME)
+    set(Onnxruntime_INCLUDE_DIR "${onnxruntime_SOURCE_DIR}/build/native/include")
+    set(Onnxruntime_LIBRARY_DIR "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native")
+  else()
+    set(Onnxruntime_INCLUDE_DIR "${onnxruntime_SOURCE_DIR}/include")
+    set(Onnxruntime_LIBRARY_DIR "${onnxruntime_SOURCE_DIR}/lib")
+  endif()
+
   add_library(Ort INTERFACE)
   set(Onnxruntime_LIB_NAMES onnxruntime;onnxruntime_providers_shared)
   foreach(lib_name IN LISTS Onnxruntime_LIB_NAMES)
     add_library(Ort::${lib_name} SHARED IMPORTED)
-    set_target_properties(Ort::${lib_name} PROPERTIES IMPORTED_IMPLIB ${onnxruntime_SOURCE_DIR}/lib/${lib_name}.lib)
-    set_target_properties(Ort::${lib_name} PROPERTIES IMPORTED_LOCATION ${onnxruntime_SOURCE_DIR}/lib/${lib_name}.dll)
-    set_target_properties(Ort::${lib_name} PROPERTIES INTERFACE_INCLUDE_DIRECTORIES ${onnxruntime_SOURCE_DIR}/include)
+    set_target_properties(Ort::${lib_name} PROPERTIES IMPORTED_IMPLIB ${Onnxruntime_LIBRARY_DIR}/${lib_name}.lib)
+    set_target_properties(Ort::${lib_name} PROPERTIES IMPORTED_LOCATION ${Onnxruntime_LIBRARY_DIR}/${lib_name}.dll)
+    set_target_properties(Ort::${lib_name} PROPERTIES INTERFACE_INCLUDE_DIRECTORIES ${Onnxruntime_INCLUDE_DIR})
     target_link_libraries(Ort INTERFACE Ort::${lib_name})
-    install(FILES ${onnxruntime_SOURCE_DIR}/lib/${lib_name}.dll DESTINATION "obs-plugins/64bit")
+    install(FILES ${Onnxruntime_LIBRARY_DIR}/${lib_name}.dll DESTINATION "obs-plugins/64bit")
   endforeach()
 
   target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE Ort)

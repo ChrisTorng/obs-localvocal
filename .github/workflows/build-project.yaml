@@ -324,7 +324,7 @@ jobs:
             ${{ runner.os }}-ccache-x86_64-
 
       - name: Set up Homebrew 🍺
-        uses: Homebrew/actions/setup-homebrew@master
+        uses: Homebrew/actions/setup-homebrew@63a2d4d8d4193eab3e62b1b782ff3ab8408f5b29 # 2026.11.09.1
 
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
@@ -368,6 +368,7 @@ jobs:
     runs-on: windows-2022
     needs: check-event
     strategy:
+      fail-fast: false
       matrix:
         acceleration: [generic, nvidia, amd]
     defaults:
@@ -415,4 +416,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ matrix.acceleration }}-${{ needs.check-event.outputs.commitHash }}
-          path: ${{ github.workspace }}/release/${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64*.*
+          path: ${{ github.workspace }}/release/${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ matrix.acceleration }}*.*
+          if-no-files-found: error
