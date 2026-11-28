@@ -46,8 +46,12 @@ fn waits_for_video_timestamp_before_muxing_next_chunk() {
             false,
             false,
             false,
-            WebvttString::from_string("English".into()).unwrap(),
-            WebvttString::from_string("en".into()).unwrap(),
+            WebvttString::from_string("English".into())
+                .ok()
+                .expect("track name has no NUL"),
+            WebvttString::from_string("en".into())
+                .ok()
+                .expect("language tag has no NUL"),
             None,
             None,
         )
